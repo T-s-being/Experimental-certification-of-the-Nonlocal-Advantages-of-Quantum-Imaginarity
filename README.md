@@ -11,11 +11,12 @@ The project [`MainProject2.m`](MainProject2.m) generates a theoretical figure fo
 It is worth noting that, due to the existence of multiple optimal solutions, the results obtained by running the program may differ from those given in the paper, yet they can all achieve optimal outcomes.
 
 # 2. For the Appendix B 
-The Matlab function [`compute_NAQI_compare.m`](compute_NAQI_compare.m) is employed to compare hybrid GA-SQP algorithm with others fairly.
-
 The project [`benchmark_sqp_vs_gasqp.m`](benchmark_sqp_vs_gasqp.m) compare the hybrid GA-SQP algorithm against the standard SQP algorithm. Upon execution, it produces the result file "sqp_vs_gasqp_results.mat" and simultaneously logs the same data in CSV format as "sqp_vs_gasqp_results.csv". The recorded metrics include the optimal objective values and the corresponding runtime for each method.
 
 The Mathematica notebook [`NAQI_Maximize_integrated.nb`](NAQI_Maximize_integrated.nb) employs the built‑in Maximize and NMaximize solvers to obtain optimal values. It generates the output file "NAQI_Maximize_NMaximize_benchmark.csv", which also contains the optimal values and runtime measurements.
+
+It is worth noting that the GA settings are not identical between [`benchmark_sqp_vs_gasqp.m`](benchmark_sqp_vs_gasqp.m) and [`compute_NAQI.m`](compute_NAQI.m). Specifically, [`compute_NAQI.m`](compute_NAQI.m) aimed at maximizing the objective function as much as possible, whereas [`benchmark_sqp_vs_gasqp.m`](benchmark_sqp_vs_gasqp.m) adopts a different configuration to maintain an equitable benchmark between the SQP and GA‑SQP algorithms.
+
 ## Dependencies
 - MATLAB (tested on R2022b)
 - Mathematica 12.0
