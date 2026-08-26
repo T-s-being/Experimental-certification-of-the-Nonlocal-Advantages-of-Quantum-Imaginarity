@@ -17,7 +17,7 @@ parfor pi_val = 1:length(p)
     p_i = p(pi_val);
     rho_AB = p_i*(fai_zheng*fai_zheng') + (1-p_i)/4*II;
     [N_l1(pi_val),best_xall(pi_val,:)] = compute_NAQI(rho_AB);
-    fprintf('Progress: %.0f/%.0f\n', pi_val,100); 
+    fprintf('Progress: %.0f/%.0f\n', pi_val,101); 
 end
 
 Experiment_p = [0,0.2,0.4,0.6,0.8,1];
