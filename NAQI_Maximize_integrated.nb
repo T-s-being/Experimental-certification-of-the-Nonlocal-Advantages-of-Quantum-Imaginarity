@@ -1,0 +1,1555 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Mathematica 12.0' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       158,          7]
+NotebookDataLength[     60492,       1547]
+NotebookOptionsPosition[     58063,       1502]
+NotebookOutlinePosition[     58476,       1520]
+CellTagsIndexPosition[     58433,       1517]
+WindowTitle->NAQI Integrated Benchmark
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+
+Cell[CellGroupData[{
+Cell["NAQI 8-Parameter Optimization", "Title",ExpressionUUID->"1124de65-faca-45df-b89d-f79bc1c40853"],
+
+Cell["\<\
+This notebook contains the Wolfram Language translation of the MATLAB \
+8-parameter NAQI optimization. Evaluate the definitions cell first. \
+ComputeNAQIByMaximize is a single-point feasibility check, and \
+ComputeNAQIByNMaximize is the pointwise numerical benchmark.\
+\>", "Text",ExpressionUUID->"bad0a50c-7244-4aba-af39-48b701de80fb"],
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"(*", " ", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"Mathematica", "/", "Wolfram"}], " ", "Language", " ", "version",
+      " ", "of", " ", 
+     RowBox[{"compute_NAQI", ".", "m", ".", "\n", "   ", "The"}], " ", "8", 
+     " ", "optimization", " ", "variables", " ", 
+     RowBox[{"are", ":", "\n", "   ", 
+      RowBox[{
+       RowBox[{"{", 
+        RowBox[{"x1", ",", "x2"}], "}"}], " ", "for", " ", "the", " ", 
+       "first", " ", "basis"}]}]}], ",", " ", 
+    RowBox[{"and", " ", 
+     RowBox[{"{", 
+      RowBox[{"x3", ",", "x4"}], "}"}]}], ",", " ", 
+    RowBox[{"{", 
+     RowBox[{"x5", ",", "x6"}], "}"}], ",", " ", 
+    RowBox[{
+     RowBox[{"{", 
+      RowBox[{"x7", ",", "x8"}], "}"}], "\n", "   ", "for", " ", "the", " ", 
+     "three", " ", "projective", " ", 
+     RowBox[{"measurements", "."}]}]}], " ", "*)"}], "\n", "\n", 
+  RowBox[{
+   RowBox[{
+    RowBox[{"ClearAll", "[", "\"\<Global`*\>\"", "]"}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{"epsProb", " ", "=", " ", 
+     RowBox[{"10", "^", 
+      RowBox[{"-", "10"}]}]}], ";"}], "\n", 
+   RowBox[{
+    RowBox[{"ketH", " ", "=", " ", 
+     RowBox[{"{", 
+      RowBox[{"1", ",", " ", "0"}], "}"}]}], ";"}], "\n", 
+   RowBox[{
+    RowBox[{"ketV", " ", "=", " ", 
+     RowBox[{"{", 
+      RowBox[{"0", ",", " ", "1"}], "}"}]}], ";"}], "\n", 
+   RowBox[{
+    RowBox[{"id2", " ", "=", " ", 
+     RowBox[{"IdentityMatrix", "[", "2", "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"Projector", "[", "ket_", "]"}], " ", ":=", " ", 
+     RowBox[{"Outer", "[", 
+      RowBox[{"Times", ",", " ", "ket", ",", " ", 
+       RowBox[{"Conjugate", "[", "ket", "]"}]}], "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"NormalizeTrace", "[", "m_", "]"}], " ", ":=", " ", 
+     RowBox[{"m", "/", 
+      RowBox[{"Tr", "[", "m", "]"}]}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"ReducedMatrixA", "[", "rho_", "]"}], " ", ":=", " ", 
+     RowBox[{"NormalizeTrace", "[", 
+      RowBox[{"{", "\n", "   ", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"1", ",", " ", "1"}], "]"}], "]"}], " ", "+", " ", 
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"2", ",", " ", "2"}], "]"}], "]"}]}], ",", " ", 
+          RowBox[{
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"1", ",", " ", "3"}], "]"}], "]"}], " ", "+", " ", 
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"2", ",", " ", "4"}], "]"}], "]"}]}]}], "}"}], ",", "\n",
+         "   ", 
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"3", ",", " ", "1"}], "]"}], "]"}], " ", "+", " ", 
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"4", ",", " ", "2"}], "]"}], "]"}]}], ",", " ", 
+          RowBox[{
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"3", ",", " ", "3"}], "]"}], "]"}], " ", "+", " ", 
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"4", ",", " ", "4"}], "]"}], "]"}]}]}], "}"}]}], "\n", 
+       "}"}], "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"ReducedMatrixB", "[", "rho_", "]"}], " ", ":=", " ", 
+     RowBox[{"NormalizeTrace", "[", 
+      RowBox[{"{", "\n", "   ", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"1", ",", " ", "1"}], "]"}], "]"}], " ", "+", " ", 
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"3", ",", " ", "3"}], "]"}], "]"}]}], ",", " ", 
+          RowBox[{
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"1", ",", " ", "2"}], "]"}], "]"}], " ", "+", " ", 
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"3", ",", " ", "4"}], "]"}], "]"}]}]}], "}"}], ",", "\n",
+         "   ", 
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"2", ",", " ", "1"}], "]"}], "]"}], " ", "+", " ", 
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"4", ",", " ", "3"}], "]"}], "]"}]}], ",", " ", 
+          RowBox[{
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"2", ",", " ", "2"}], "]"}], "]"}], " ", "+", " ", 
+           RowBox[{"rho", "[", 
+            RowBox[{"[", 
+             RowBox[{"4", ",", " ", "4"}], "]"}], "]"}]}]}], "}"}]}], "\n", 
+       "}"}], "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"TransformBoth", "[", 
+      RowBox[{"rho_", ",", " ", "u_"}], "]"}], " ", ":=", " ", 
+     RowBox[{"Module", "[", 
+      RowBox[{
+       RowBox[{"{", 
+        RowBox[{"u1", ",", " ", "uFull"}], "}"}], ",", "\n", "   ", 
+       RowBox[{
+        RowBox[{"u1", " ", "=", " ", 
+         RowBox[{"ConjugateTranspose", "[", "u", "]"}]}], ";", "\n", "   ", 
+        RowBox[{"uFull", " ", "=", " ", 
+         RowBox[{"KroneckerProduct", "[", 
+          RowBox[{"u1", ",", " ", "u1"}], "]"}]}], ";", "\n", "   ", 
+        RowBox[{"uFull", " ", ".", " ", "rho", " ", ".", " ", 
+         RowBox[{"ConjugateTranspose", "[", "uFull", "]"}]}]}]}], "\n", 
+      "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"BasisMatrices", "[", "x_List", "]"}], " ", ":=", " ", 
+     RowBox[{"Module", "[", 
+      RowBox[{
+       RowBox[{"{", 
+        RowBox[{
+        "m11", ",", " ", "m12", ",", " ", "m21", ",", " ", "m22", ",", " ", 
+         "m31", ",", " ", "m32"}], "}"}], ",", "\n", "   ", 
+       RowBox[{
+        RowBox[{"m11", " ", "=", " ", 
+         RowBox[{
+          RowBox[{
+           RowBox[{"Cos", "[", 
+            RowBox[{
+             RowBox[{"x", "[", 
+              RowBox[{"[", "1", "]"}], "]"}], "/", "2"}], "]"}], " ", 
+           "ketH"}], " ", "+", " ", 
+          RowBox[{
+           RowBox[{"Exp", "[", 
+            RowBox[{"I", " ", 
+             RowBox[{"x", "[", 
+              RowBox[{"[", "2", "]"}], "]"}]}], "]"}], " ", 
+           RowBox[{"Sin", "[", 
+            RowBox[{
+             RowBox[{"x", "[", 
+              RowBox[{"[", "1", "]"}], "]"}], "/", "2"}], "]"}], " ", 
+           "ketV"}]}]}], ";", "\n", "   ", 
+        RowBox[{"m12", " ", "=", " ", 
+         RowBox[{
+          RowBox[{
+           RowBox[{"Sin", "[", 
+            RowBox[{
+             RowBox[{"x", "[", 
+              RowBox[{"[", "1", "]"}], "]"}], "/", "2"}], "]"}], " ", 
+           "ketH"}], " ", "-", " ", 
+          RowBox[{
+           RowBox[{"Exp", "[", 
+            RowBox[{"I", " ", 
+             RowBox[{"x", "[", 
+              RowBox[{"[", "2", "]"}], "]"}]}], "]"}], " ", 
+           RowBox[{"Cos", "[", 
+            RowBox[{
+             RowBox[{"x", "[", 
+              RowBox[{"[", "1", "]"}], "]"}], "/", "2"}], "]"}], " ", 
+           "ketV"}]}]}], ";", "\n", "\n", "   ", 
+        RowBox[{"m21", " ", "=", " ", 
+         RowBox[{
+          RowBox[{"(", 
+           RowBox[{"m11", " ", "+", " ", "m12"}], ")"}], "/", 
+          RowBox[{"Sqrt", "[", "2", "]"}]}]}], ";", "\n", "   ", 
+        RowBox[{"m22", " ", "=", " ", 
+         RowBox[{
+          RowBox[{"(", 
+           RowBox[{"m11", " ", "-", " ", "m12"}], ")"}], "/", 
+          RowBox[{"Sqrt", "[", "2", "]"}]}]}], ";", "\n", "\n", "   ", 
+        RowBox[{"m31", " ", "=", " ", 
+         RowBox[{
+          RowBox[{"(", 
+           RowBox[{"m11", " ", "+", " ", 
+            RowBox[{"I", " ", "m12"}]}], ")"}], "/", 
+          RowBox[{"Sqrt", "[", "2", "]"}]}]}], ";", "\n", "   ", 
+        RowBox[{"m32", " ", "=", " ", 
+         RowBox[{
+          RowBox[{"(", 
+           RowBox[{"m11", " ", "-", " ", 
+            RowBox[{"I", " ", "m12"}]}], ")"}], "/", 
+          RowBox[{"Sqrt", "[", "2", "]"}]}]}], ";", "\n", "\n", "   ", 
+        RowBox[{"{", 
+         RowBox[{
+          RowBox[{"Transpose", "[", 
+           RowBox[{"{", 
+            RowBox[{"m11", ",", " ", "m12"}], "}"}], "]"}], ",", " ", 
+          RowBox[{"Transpose", "[", 
+           RowBox[{"{", 
+            RowBox[{"m21", ",", " ", "m22"}], "}"}], "]"}], ",", " ", 
+          RowBox[{"Transpose", "[", 
+           RowBox[{"{", 
+            RowBox[{"m31", ",", " ", "m32"}], "}"}], "]"}]}], "}"}]}]}], "\n",
+       "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"MeasurementKets", "[", "x_List", "]"}], " ", ":=", " ", 
+     RowBox[{"Table", "[", "\n", "   ", 
+      RowBox[{
+       RowBox[{"{", "\n", "      ", 
+        RowBox[{
+         RowBox[{
+          RowBox[{
+           RowBox[{"Cos", "[", 
+            RowBox[{
+             RowBox[{"x", "[", 
+              RowBox[{"[", 
+               RowBox[{
+                RowBox[{"2", " ", "i"}], " ", "+", " ", "1"}], "]"}], "]"}], 
+             "/", "2"}], "]"}], " ", "ketH"}], " ", "+", "\n", "         ", 
+          RowBox[{
+           RowBox[{"Exp", "[", 
+            RowBox[{"I", " ", 
+             RowBox[{"x", "[", 
+              RowBox[{"[", 
+               RowBox[{
+                RowBox[{"2", " ", "i"}], " ", "+", " ", "2"}], "]"}], "]"}]}],
+             "]"}], " ", 
+           RowBox[{"Sin", "[", 
+            RowBox[{
+             RowBox[{"x", "[", 
+              RowBox[{"[", 
+               RowBox[{
+                RowBox[{"2", " ", "i"}], " ", "+", " ", "1"}], "]"}], "]"}], 
+             "/", "2"}], "]"}], " ", "ketV"}]}], ",", "\n", "      ", 
+         RowBox[{
+          RowBox[{
+           RowBox[{"Sin", "[", 
+            RowBox[{
+             RowBox[{"x", "[", 
+              RowBox[{"[", 
+               RowBox[{
+                RowBox[{"2", " ", "i"}], " ", "+", " ", "1"}], "]"}], "]"}], 
+             "/", "2"}], "]"}], " ", "ketH"}], " ", "-", "\n", "         ", 
+          RowBox[{
+           RowBox[{"Exp", "[", 
+            RowBox[{"I", " ", 
+             RowBox[{"x", "[", 
+              RowBox[{"[", 
+               RowBox[{
+                RowBox[{"2", " ", "i"}], " ", "+", " ", "2"}], "]"}], "]"}]}],
+             "]"}], " ", 
+           RowBox[{"Cos", "[", 
+            RowBox[{
+             RowBox[{"x", "[", 
+              RowBox[{"[", 
+               RowBox[{
+                RowBox[{"2", " ", "i"}], " ", "+", " ", "1"}], "]"}], "]"}], 
+             "/", "2"}], "]"}], " ", "ketV"}]}]}], "\n", "   ", "}"}], ",", 
+       "\n", "   ", 
+       RowBox[{"{", 
+        RowBox[{"i", ",", " ", "1", ",", " ", "3"}], "}"}]}], "\n", "]"}]}], 
+    ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"FaiSymbolic", "[", 
+      RowBox[{"\"\<l1\>\"", ",", " ", "rho_"}], "]"}], " ", ":=", " ", 
+     RowBox[{"Total", "[", 
+      RowBox[{"Abs", "[", 
+       RowBox[{"Flatten", "[", 
+        RowBox[{"ComplexExpand", "[", 
+         RowBox[{"Im", "[", "rho", "]"}], "]"}], "]"}], "]"}], "]"}]}], ";"}],
+    "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"QuantumEntropyNumeric", "[", "m_", "]"}], " ", ":=", " ", 
+     RowBox[{"Module", "[", 
+      RowBox[{
+       RowBox[{"{", "vals", "}"}], ",", "\n", "   ", 
+       RowBox[{
+        RowBox[{"vals", " ", "=", " ", 
+         RowBox[{"Chop", "[", 
+          RowBox[{
+           RowBox[{"Eigenvalues", "[", 
+            RowBox[{"N", "[", "m", "]"}], "]"}], ",", " ", 
+           RowBox[{"10", "^", 
+            RowBox[{"-", "12"}]}]}], "]"}]}], ";", "\n", "   ", 
+        RowBox[{"vals", " ", "=", " ", 
+         RowBox[{"Select", "[", 
+          RowBox[{
+           RowBox[{"Re", "[", "vals", "]"}], ",", " ", 
+           RowBox[{
+            RowBox[{"#", " ", ">", " ", 
+             RowBox[{"10", "^", 
+              RowBox[{"-", "12"}]}]}], " ", "&"}]}], "]"}]}], ";", "\n", 
+        "   ", 
+        RowBox[{"-", 
+         RowBox[{"Total", "[", 
+          RowBox[{"vals", " ", 
+           RowBox[{"Log2", "[", "vals", "]"}]}], "]"}]}]}]}], "\n", "]"}]}], 
+    ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"FaiNumeric", "[", 
+      RowBox[{"\"\<l1\>\"", ",", " ", "rho_"}], "]"}], " ", ":=", " ", 
+     RowBox[{"Total", "[", 
+      RowBox[{"Abs", "[", 
+       RowBox[{"Flatten", "[", 
+        RowBox[{"Im", "[", 
+         RowBox[{"N", "[", "rho", "]"}], "]"}], "]"}], "]"}], "]"}]}], ";"}], 
+   "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"FaiNumeric", "[", 
+      RowBox[{"\"\<r\>\"", ",", " ", "rho_"}], "]"}], " ", ":=", " ", 
+     RowBox[{"Module", "[", 
+      RowBox[{
+       RowBox[{"{", 
+        RowBox[{"rhoReal", ",", " ", "minEig"}], "}"}], ",", "\n", "   ", 
+       RowBox[{
+        RowBox[{"rhoReal", " ", "=", " ", 
+         RowBox[{"Re", "[", 
+          RowBox[{"N", "[", "rho", "]"}], "]"}]}], ";", "\n", "   ", 
+        RowBox[{"minEig", " ", "=", " ", 
+         RowBox[{"Min", "[", 
+          RowBox[{"Re", "[", 
+           RowBox[{"Eigenvalues", "[", "rhoReal", "]"}], "]"}], "]"}]}], ";", 
+        "\n", "   ", 
+        RowBox[{"If", "[", 
+         RowBox[{
+          RowBox[{"minEig", " ", "<", " ", 
+           RowBox[{"-", 
+            RowBox[{"10", "^", 
+             RowBox[{"-", "10"}]}]}]}], ",", "\n", "      ", "0", ",", "\n", 
+          "      ", 
+          RowBox[{
+           RowBox[{"QuantumEntropyNumeric", "[", "rhoReal", "]"}], " ", "-", 
+           " ", 
+           RowBox[{"QuantumEntropyNumeric", "[", "rho", "]"}]}]}], "\n", 
+         "   ", "]"}]}]}], "\n", "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"ConditionalTermSymbolic", "[", 
+      RowBox[{
+      "rho_", ",", " ", "u_", ",", " ", "ket_", ",", " ", "gamma_", ",", " ", 
+       "choice_"}], "]"}], " ", ":=", " ", 
+     RowBox[{"Module", "[", "\n", "   ", 
+      RowBox[{
+       RowBox[{"{", 
+        RowBox[{
+        "ma", ",", " ", "maFull", ",", " ", "rhoUn", ",", " ", "prob", ",", 
+         " ", "rhoCond", ",", " ", "rhoTrans", ",", " ", "rhoRed"}], "}"}], 
+       ",", "\n", "   ", 
+       RowBox[{
+        RowBox[{"ma", " ", "=", " ", 
+         RowBox[{"Projector", "[", "ket", "]"}]}], ";", "\n", "   ", 
+        RowBox[{"maFull", " ", "=", " ", 
+         RowBox[{"If", "[", 
+          RowBox[{
+           RowBox[{"choice", " ", "===", " ", "\"\<A\>\""}], ",", " ", 
+           RowBox[{"KroneckerProduct", "[", 
+            RowBox[{"ma", ",", " ", "id2"}], "]"}], ",", " ", 
+           RowBox[{"KroneckerProduct", "[", 
+            RowBox[{"id2", ",", " ", "ma"}], "]"}]}], "]"}]}], ";", "\n", 
+        "   ", 
+        RowBox[{"rhoUn", " ", "=", " ", 
+         RowBox[{"maFull", " ", ".", " ", "rho", " ", ".", " ", 
+          RowBox[{"ConjugateTranspose", "[", "maFull", "]"}]}]}], ";", "\n", 
+        "   ", 
+        RowBox[{"prob", " ", "=", " ", 
+         RowBox[{"ComplexExpand", "[", 
+          RowBox[{"Re", "[", 
+           RowBox[{"Tr", "[", "rhoUn", "]"}], "]"}], "]"}]}], ";", "\n", 
+        "   ", 
+        RowBox[{"rhoCond", " ", "=", " ", 
+         RowBox[{"rhoUn", "/", "prob"}]}], ";", "\n", "   ", 
+        RowBox[{"rhoTrans", " ", "=", " ", 
+         RowBox[{"TransformBoth", "[", 
+          RowBox[{"rhoCond", ",", " ", "u"}], "]"}]}], ";", "\n", "   ", 
+        RowBox[{"rhoRed", " ", "=", " ", 
+         RowBox[{"If", "[", 
+          RowBox[{
+           RowBox[{"choice", " ", "===", " ", "\"\<A\>\""}], ",", " ", 
+           RowBox[{"ReducedMatrixB", "[", "rhoTrans", "]"}], ",", " ", 
+           RowBox[{"ReducedMatrixA", "[", "rhoTrans", "]"}]}], "]"}]}], ";", 
+        "\n", "\n", "   ", 
+        RowBox[{"Piecewise", "[", 
+         RowBox[{
+          RowBox[{"{", 
+           RowBox[{"{", 
+            RowBox[{
+             RowBox[{"prob", " ", 
+              RowBox[{"FaiSymbolic", "[", 
+               RowBox[{"gamma", ",", " ", "rhoRed"}], "]"}]}], ",", " ", 
+             RowBox[{"prob", " ", ">", " ", "epsProb"}]}], "}"}], "}"}], ",", 
+          " ", "0"}], "]"}]}]}], "\n", "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"NAQIObjectiveSymbolic", "[", 
+      RowBox[{"x_List", ",", " ", "rho_", ",", " ", 
+       RowBox[{"gamma_:", " ", "\"\<l1\>\""}], ",", " ", 
+       RowBox[{"choice_:", " ", "\"\<A\>\""}]}], "]"}], " ", ":=", " ", 
+     RowBox[{"Module", "[", "\n", "   ", 
+      RowBox[{
+       RowBox[{"{", 
+        RowBox[{"bases", ",", " ", "measurements"}], "}"}], ",", "\n", "   ", 
+       RowBox[{
+        RowBox[{"bases", " ", "=", " ", 
+         RowBox[{"BasisMatrices", "[", "x", "]"}]}], ";", "\n", "   ", 
+        RowBox[{"measurements", " ", "=", " ", 
+         RowBox[{"MeasurementKets", "[", "x", "]"}]}], ";", "\n", "   ", 
+        RowBox[{"Total", "[", 
+         RowBox[{"Flatten", "@", 
+          RowBox[{"Table", "[", "\n", "      ", 
+           RowBox[{
+            RowBox[{"ConditionalTermSymbolic", "[", 
+             RowBox[{"rho", ",", " ", 
+              RowBox[{"bases", "[", 
+               RowBox[{"[", "i", "]"}], "]"}], ",", " ", 
+              RowBox[{"measurements", "[", 
+               RowBox[{"[", 
+                RowBox[{"i", ",", " ", "a"}], "]"}], "]"}], ",", " ", "gamma",
+               ",", " ", "choice"}], "]"}], ",", "\n", "      ", 
+            RowBox[{"{", 
+             RowBox[{"i", ",", " ", "1", ",", " ", "3"}], "}"}], ",", " ", 
+            RowBox[{"{", 
+             RowBox[{"a", ",", " ", "1", ",", " ", "2"}], "}"}]}], "\n", 
+           "   ", "]"}]}], "]"}]}]}], "\n", "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"ComputeNAQIByMaximize", "::", "gamma"}], " ", "=", "\n", "   ", 
+     "\"\<ComputeNAQIByMaximize is implemented for gamma = \\\"l1\\\". For \
+gamma = \\\"r\\\", use ComputeNAQIByNMaximize.\>\""}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"ComputeNAQIByMaximize", "[", 
+      RowBox[{"rho_", ",", " ", 
+       RowBox[{"gamma_:", " ", "\"\<l1\>\""}], ",", " ", 
+       RowBox[{"choice_:", " ", "\"\<A\>\""}]}], "]"}], " ", ":=", " ", 
+     RowBox[{"Module", "[", "\n", "   ", 
+      RowBox[{
+       RowBox[{"{", 
+        RowBox[{"vars", ",", " ", "bounds", ",", " ", "obj"}], "}"}], ",", 
+       "\n", "   ", 
+       RowBox[{
+        RowBox[{"If", "[", 
+         RowBox[{
+          RowBox[{"gamma", " ", "=!=", " ", "\"\<l1\>\""}], ",", "\n", 
+          "      ", 
+          RowBox[{
+           RowBox[{"Message", "[", 
+            RowBox[{"ComputeNAQIByMaximize", "::", "gamma"}], "]"}], ";", 
+           "\n", "      ", 
+           RowBox[{"Return", "[", "$Failed", "]"}]}]}], "\n", "   ", "]"}], 
+        ";", "\n", "   ", 
+        RowBox[{"vars", " ", "=", " ", 
+         RowBox[{"{", 
+          RowBox[{
+          "x1", ",", " ", "x2", ",", " ", "x3", ",", " ", "x4", ",", " ", 
+           "x5", ",", " ", "x6", ",", " ", "x7", ",", " ", "x8"}], "}"}]}], 
+        ";", "\n", "   ", 
+        RowBox[{"bounds", " ", "=", " ", 
+         RowBox[{"And", " ", "@@", " ", 
+          RowBox[{"Flatten", "@", 
+           RowBox[{"Table", "[", "\n", "      ", 
+            RowBox[{
+             RowBox[{"{", 
+              RowBox[{
+               RowBox[{"0", " ", "<=", " ", 
+                RowBox[{"vars", "[", 
+                 RowBox[{"[", 
+                  RowBox[{
+                   RowBox[{"2", " ", "k"}], " ", "-", " ", "1"}], "]"}], 
+                 "]"}], " ", "<=", " ", "Pi"}], ",", " ", 
+               RowBox[{"0", " ", "<=", " ", 
+                RowBox[{"vars", "[", 
+                 RowBox[{"[", 
+                  RowBox[{"2", " ", "k"}], "]"}], "]"}], " ", "<=", " ", 
+                RowBox[{"2", " ", "Pi"}]}]}], "}"}], ",", "\n", "      ", 
+             RowBox[{"{", 
+              RowBox[{"k", ",", " ", "1", ",", " ", "4"}], "}"}]}], "\n", 
+            "   ", "]"}]}]}]}], ";", "\n", "   ", 
+        RowBox[{"obj", " ", "=", " ", 
+         RowBox[{"FullSimplify", "[", 
+          RowBox[{
+           RowBox[{"ComplexExpand", "[", 
+            RowBox[{"NAQIObjectiveSymbolic", "[", 
+             RowBox[{
+             "vars", ",", " ", "rho", ",", " ", "gamma", ",", " ", "choice"}],
+              "]"}], "]"}], ",", " ", "bounds"}], "]"}]}], ";", "\n", "   ", 
+        RowBox[{"Maximize", "[", 
+         RowBox[{
+          RowBox[{"{", 
+           RowBox[{"obj", ",", " ", "bounds"}], "}"}], ",", " ", "vars", ",", 
+          " ", "Reals"}], "]"}]}]}], "\n", "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"VectorNumericQ", "[", "v_", "]"}], " ", ":=", " ", 
+     RowBox[{"VectorQ", "[", 
+      RowBox[{"v", ",", " ", "NumericQ"}], "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"ConditionalTermNumeric", "[", 
+      RowBox[{
+      "rho_", ",", " ", "u_", ",", " ", "ket_", ",", " ", "gamma_", ",", " ", 
+       "choice_"}], "]"}], " ", ":=", " ", 
+     RowBox[{"Module", "[", "\n", "   ", 
+      RowBox[{
+       RowBox[{"{", 
+        RowBox[{
+        "ma", ",", " ", "maFull", ",", " ", "rhoUn", ",", " ", "prob", ",", 
+         " ", "rhoCond", ",", " ", "rhoTrans", ",", " ", "rhoRed"}], "}"}], 
+       ",", "\n", "   ", 
+       RowBox[{
+        RowBox[{"ma", " ", "=", " ", 
+         RowBox[{"Projector", "[", "ket", "]"}]}], ";", "\n", "   ", 
+        RowBox[{"maFull", " ", "=", " ", 
+         RowBox[{"If", "[", 
+          RowBox[{
+           RowBox[{"choice", " ", "===", " ", "\"\<A\>\""}], ",", " ", 
+           RowBox[{"KroneckerProduct", "[", 
+            RowBox[{"ma", ",", " ", "id2"}], "]"}], ",", " ", 
+           RowBox[{"KroneckerProduct", "[", 
+            RowBox[{"id2", ",", " ", "ma"}], "]"}]}], "]"}]}], ";", "\n", 
+        "   ", 
+        RowBox[{"rhoUn", " ", "=", " ", 
+         RowBox[{"maFull", " ", ".", " ", "rho", " ", ".", " ", 
+          RowBox[{"ConjugateTranspose", "[", "maFull", "]"}]}]}], ";", "\n", 
+        "   ", 
+        RowBox[{"prob", " ", "=", " ", 
+         RowBox[{"Re", "[", 
+          RowBox[{"Tr", "[", "rhoUn", "]"}], "]"}]}], ";", "\n", "   ", 
+        RowBox[{"If", "[", 
+         RowBox[{
+          RowBox[{"prob", " ", "<=", " ", "epsProb"}], ",", "\n", "      ", 
+          "0", ",", "\n", "      ", 
+          RowBox[{
+           RowBox[{"rhoCond", " ", "=", " ", 
+            RowBox[{"rhoUn", "/", "prob"}]}], ";", "\n", "      ", 
+           RowBox[{"rhoTrans", " ", "=", " ", 
+            RowBox[{"TransformBoth", "[", 
+             RowBox[{"rhoCond", ",", " ", "u"}], "]"}]}], ";", "\n", "      ", 
+           RowBox[{"rhoRed", " ", "=", " ", 
+            RowBox[{"If", "[", 
+             RowBox[{
+              RowBox[{"choice", " ", "===", " ", "\"\<A\>\""}], ",", " ", 
+              RowBox[{"ReducedMatrixB", "[", "rhoTrans", "]"}], ",", " ", 
+              RowBox[{"ReducedMatrixA", "[", "rhoTrans", "]"}]}], "]"}]}], 
+           ";", "\n", "      ", 
+           RowBox[{"prob", " ", 
+            RowBox[{"FaiNumeric", "[", 
+             RowBox[{"gamma", ",", " ", "rhoRed"}], "]"}]}]}]}], "\n", "   ", 
+         "]"}]}]}], "\n", "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"NAQIObjectiveNumeric", "[", 
+      RowBox[{
+       RowBox[{"x_List", "?", "VectorNumericQ"}], ",", " ", "rho_", ",", " ", 
+       RowBox[{"gamma_:", " ", "\"\<l1\>\""}], ",", " ", 
+       RowBox[{"choice_:", " ", "\"\<A\>\""}]}], "]"}], " ", ":=", " ", 
+     RowBox[{"Module", "[", "\n", "   ", 
+      RowBox[{
+       RowBox[{"{", 
+        RowBox[{"bases", ",", " ", "measurements"}], "}"}], ",", "\n", "   ", 
+       RowBox[{
+        RowBox[{"bases", " ", "=", " ", 
+         RowBox[{"BasisMatrices", "[", "x", "]"}]}], ";", "\n", "   ", 
+        RowBox[{"measurements", " ", "=", " ", 
+         RowBox[{"MeasurementKets", "[", "x", "]"}]}], ";", "\n", "   ", 
+        RowBox[{"Total", "[", 
+         RowBox[{"Flatten", "@", 
+          RowBox[{"Table", "[", "\n", "      ", 
+           RowBox[{
+            RowBox[{"ConditionalTermNumeric", "[", 
+             RowBox[{"rho", ",", " ", 
+              RowBox[{"bases", "[", 
+               RowBox[{"[", "i", "]"}], "]"}], ",", " ", 
+              RowBox[{"measurements", "[", 
+               RowBox[{"[", 
+                RowBox[{"i", ",", " ", "a"}], "]"}], "]"}], ",", " ", "gamma",
+               ",", " ", "choice"}], "]"}], ",", "\n", "      ", 
+            RowBox[{"{", 
+             RowBox[{"i", ",", " ", "1", ",", " ", "3"}], "}"}], ",", " ", 
+            RowBox[{"{", 
+             RowBox[{"a", ",", " ", "1", ",", " ", "2"}], "}"}]}], "\n", 
+           "   ", "]"}]}], "]"}]}]}], "\n", "]"}]}], ";"}], "\n", "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"ComputeNAQIByNMaximize", "[", 
+      RowBox[{"rho_", ",", " ", 
+       RowBox[{"gamma_:", " ", "\"\<l1\>\""}], ",", " ", 
+       RowBox[{"choice_:", " ", "\"\<A\>\""}]}], "]"}], " ", ":=", " ", 
+     RowBox[{"Module", "[", "\n", "   ", 
+      RowBox[{
+       RowBox[{"{", 
+        RowBox[{"vars", ",", " ", "bounds", ",", " ", "rhoN", ",", " ", "f"}],
+         "}"}], ",", "\n", "   ", 
+       RowBox[{
+        RowBox[{"vars", " ", "=", " ", 
+         RowBox[{"{", 
+          RowBox[{
+          "x1", ",", " ", "x2", ",", " ", "x3", ",", " ", "x4", ",", " ", 
+           "x5", ",", " ", "x6", ",", " ", "x7", ",", " ", "x8"}], "}"}]}], 
+        ";", "\n", "   ", 
+        RowBox[{"rhoN", " ", "=", " ", 
+         RowBox[{"N", "[", "rho", "]"}]}], ";", "\n", "   ", 
+        RowBox[{"bounds", " ", "=", " ", 
+         RowBox[{"And", " ", "@@", " ", 
+          RowBox[{"Flatten", "@", 
+           RowBox[{"Table", "[", "\n", "      ", 
+            RowBox[{
+             RowBox[{"{", 
+              RowBox[{
+               RowBox[{"0", " ", "<=", " ", 
+                RowBox[{"vars", "[", 
+                 RowBox[{"[", 
+                  RowBox[{
+                   RowBox[{"2", " ", "k"}], " ", "-", " ", "1"}], "]"}], 
+                 "]"}], " ", "<=", " ", "Pi"}], ",", " ", 
+               RowBox[{"0", " ", "<=", " ", 
+                RowBox[{"vars", "[", 
+                 RowBox[{"[", 
+                  RowBox[{"2", " ", "k"}], "]"}], "]"}], " ", "<=", " ", 
+                RowBox[{"2", " ", "Pi"}]}]}], "}"}], ",", "\n", "      ", 
+             RowBox[{"{", 
+              RowBox[{"k", ",", " ", "1", ",", " ", "4"}], "}"}]}], "\n", 
+            "   ", "]"}]}]}]}], ";", "\n", "   ", 
+        RowBox[{
+         RowBox[{
+          RowBox[{"f", "[", 
+           RowBox[{"args__", "?", "NumericQ"}], "]"}], " ", "/;", " ", 
+          RowBox[{
+           RowBox[{"Length", "[", 
+            RowBox[{"{", "args", "}"}], "]"}], " ", "==", " ", "8"}]}], " ", ":=",
+          "\n", "      ", 
+         RowBox[{"NAQIObjectiveNumeric", "[", 
+          RowBox[{
+           RowBox[{"{", "args", "}"}], ",", " ", "rhoN", ",", " ", "gamma", 
+           ",", " ", "choice"}], "]"}]}], ";", "\n", "   ", 
+        RowBox[{"NMaximize", "[", "\n", "      ", 
+         RowBox[{
+          RowBox[{"{", 
+           RowBox[{
+            RowBox[{"f", " ", "@@", " ", "vars"}], ",", " ", "bounds"}], 
+           "}"}], ",", "\n", "      ", "vars", ",", "\n", "      ", 
+          RowBox[{"Method", " ", "->", " ", 
+           RowBox[{"{", 
+            RowBox[{"\"\<DifferentialEvolution\>\"", ",", " ", 
+             RowBox[{"\"\<RandomSeed\>\"", " ", "->", " ", "20260810"}]}], 
+            "}"}]}]}], "\n", "   ", "]"}]}]}], "\n", "]"}]}], ";"}], "\n", 
+   "\n", 
+   RowBox[{
+    RowBox[{
+     RowBox[{"RhoAB", "[", "p_", "]"}], " ", ":=", " ", 
+     RowBox[{"Module", "[", 
+      RowBox[{
+       RowBox[{"{", 
+        RowBox[{
+        "hh", ",", " ", "vv", ",", " ", "hv", ",", " ", "vh", ",", " ", 
+         "phiPlus", ",", " ", "psiPlus"}], "}"}], ",", "\n", "   ", 
+       RowBox[{
+        RowBox[{"hh", " ", "=", " ", 
+         RowBox[{"Flatten", "[", 
+          RowBox[{"KroneckerProduct", "[", 
+           RowBox[{"ketH", ",", " ", "ketH"}], "]"}], "]"}]}], ";", "\n", 
+        "   ", 
+        RowBox[{"vv", " ", "=", " ", 
+         RowBox[{"Flatten", "[", 
+          RowBox[{"KroneckerProduct", "[", 
+           RowBox[{"ketV", ",", " ", "ketV"}], "]"}], "]"}]}], ";", "\n", 
+        "   ", 
+        RowBox[{"hv", " ", "=", " ", 
+         RowBox[{"Flatten", "[", 
+          RowBox[{"KroneckerProduct", "[", 
+           RowBox[{"ketH", ",", " ", "ketV"}], "]"}], "]"}]}], ";", "\n", 
+        "   ", 
+        RowBox[{"vh", " ", "=", " ", 
+         RowBox[{"Flatten", "[", 
+          RowBox[{"KroneckerProduct", "[", 
+           RowBox[{"ketV", ",", " ", "ketH"}], "]"}], "]"}]}], ";", "\n", 
+        "   ", 
+        RowBox[{"phiPlus", " ", "=", " ", 
+         RowBox[{
+          RowBox[{"(", 
+           RowBox[{"hh", " ", "+", " ", "vv"}], ")"}], "/", 
+          RowBox[{"Sqrt", "[", "2", "]"}]}]}], ";", "\n", "   ", 
+        RowBox[{"psiPlus", " ", "=", " ", 
+         RowBox[{
+          RowBox[{"(", 
+           RowBox[{"hv", " ", "+", " ", "vh"}], ")"}], "/", 
+          RowBox[{"Sqrt", "[", "2", "]"}]}]}], ";", "\n", "   ", 
+        RowBox[{
+         RowBox[{"p", " ", 
+          RowBox[{"Projector", "[", "phiPlus", "]"}]}], " ", "+", " ", 
+         RowBox[{
+          RowBox[{"(", 
+           RowBox[{"1", " ", "-", " ", "p"}], ")"}], " ", 
+          RowBox[{"Projector", "[", "psiPlus", "]"}]}]}]}]}], "\n", "]"}]}], 
+    ";"}], "\n", "\n", 
+   RowBox[{"(*", " ", 
+    RowBox[{
+     RowBox[{"Examples", ":", "\n", "\n", "   ", 
+      RowBox[{"Single", "-", 
+       RowBox[{
+       "point", " ", "feasibility", " ", "check", " ", "for", " ", 
+        "Mathematica", " ", "Maximize"}]}], ":", "\n", "   ", 
+      RowBox[{
+       RowBox[{"TimeConstrained", "[", 
+        RowBox[{
+         RowBox[{"ComputeNAQIByMaximize", "[", 
+          RowBox[{
+           RowBox[{"RhoAB", "[", 
+            RowBox[{"1", "/", "2"}], "]"}], ",", " ", "\"\<l1\>\"", ",", " ", 
+           "\"\<A\>\""}], "]"}], ",", " ", "120", ",", " ", 
+         "\"\<TIMEOUT\>\""}], "]"}], "\n", "\n", "   ", "Practical", " ", 
+       "numerical", " ", "optimization"}]}], ",", " ", 
+     RowBox[{
+      RowBox[{
+       RowBox[{
+       "useful", " ", "for", " ", "sweeping", " ", "p", " ", "and", " ", 
+        "for", " ", "pointwise", "\n", "   ", "comparison", " ", "in", " ", 
+        "the", " ", 
+        RowBox[{"appendix", ":", "\n", "   ", 
+         RowBox[{
+          RowBox[{
+           RowBox[{"ComputeNAQIByNMaximize", "[", 
+            RowBox[{
+             RowBox[{"RhoAB", "[", "0.5", "]"}], ",", " ", "\"\<l1\>\"", ",", 
+             " ", "\"\<A\>\""}], "]"}], "\n", "   ", 
+           RowBox[{"ComputeNAQIByNMaximize", "[", 
+            RowBox[{
+             RowBox[{"RhoAB", "[", "0.5", "]"}], ",", " ", "\"\<r\>\"", ",", 
+             " ", "\"\<A\>\""}], "]"}], "\n", "\n", "   ", "Reproduce", " ", 
+           "the", " ", "MATLAB", " ", "p"}], "-", 
+          RowBox[{"grid", " ", "for", " ", "the", " ", "l1", " ", "curve"}]}],
+          ":", "\n", "   ", "nl1Bound"}]}], " ", "=", " ", 
+       RowBox[{"Sqrt", "[", "5", "]"}]}], ";", "\n", "   ", 
+      RowBox[{"pGrid", " ", "=", " ", 
+       RowBox[{"N", "[", 
+        RowBox[{"Range", "[", 
+         RowBox[{"0", ",", " ", "1", ",", " ", "0.01"}], "]"}], "]"}]}], ";", 
+      "\n", "   ", 
+      RowBox[{"nl1Data", " ", "=", " ", 
+       RowBox[{"Table", "[", "\n", "      ", 
+        RowBox[{
+         RowBox[{"{", 
+          RowBox[{"p", ",", " ", 
+           RowBox[{
+            RowBox[{"First", "[", 
+             RowBox[{"ComputeNAQIByNMaximize", "[", 
+              RowBox[{
+               RowBox[{"RhoAB", "[", "p", "]"}], ",", " ", "\"\<l1\>\"", ",", 
+               " ", "\"\<A\>\""}], "]"}], "]"}], " ", "-", " ", 
+            "nl1Bound"}]}], "}"}], ",", "\n", "      ", 
+         RowBox[{"{", 
+          RowBox[{"p", ",", " ", "pGrid"}], "}"}]}], "\n", "   ", "]"}]}], 
+      ";", "\n", "   ", 
+      RowBox[{"ListLinePlot", "[", 
+       RowBox[{"nl1Data", ",", " ", 
+        RowBox[{"Frame", " ", "->", " ", "True"}], ",", " ", 
+        RowBox[{"FrameLabel", " ", "->", " ", 
+         RowBox[{"{", 
+          RowBox[{"\"\<p\>\"", ",", " ", "\"\<NAQI - bound\>\""}], "}"}]}]}], 
+       "]"}]}]}], "\n", "\n", "*)"}]}]}]], "Input",
+ InitializationCell->True,
+ CellLabel->"In[1]:=",ExpressionUUID->"08b6da54-2421-4427-ba7e-f7900dc29a8a"],
+
+Cell[CellGroupData[{
+
+Cell["Integrated Maximize/NMaximize benchmark", "Section",ExpressionUUID->"a8366c4b-e71c-4465-988d-967477a58db0"],
+
+Cell["\<\
+Evaluate this notebook to run the complete benchmark. The notebook contains \
+the NAQI function definitions and exports one CSV file in this same directory.\
+\>", "Text",ExpressionUUID->"3a69b66e-522a-437a-843d-2a06c2f89fd8"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[{
+ RowBox[{
+  RowBox[{"baseDir", " ", "=", " ", 
+   RowBox[{"Quiet", "@", 
+    RowBox[{"Check", "[", 
+     RowBox[{
+      RowBox[{"NotebookDirectory", "[", "]"}], ",", " ", "$Failed"}], 
+     "]"}]}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{"If", "[", 
+   RowBox[{
+    RowBox[{"!", " ", 
+     RowBox[{"StringQ", "[", "baseDir", "]"}]}], ",", " ", 
+    RowBox[{"baseDir", " ", "=", " ", 
+     RowBox[{"Directory", "[", "]"}]}]}], "]"}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"SetDirectory", "[", "baseDir", "]"}], ";"}], "\n"}], "\n", 
+ RowBox[{
+  RowBox[{"timeLimit", " ", "=", " ", "120"}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{"notTested", " ", "=", " ", "\"\<Not tested\>\""}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{"spotPoints", " ", "=", " ", 
+   RowBox[{"{", 
+    RowBox[{"0", ",", " ", 
+     RowBox[{"1", "/", "2"}], ",", " ", "1"}], "}"}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{"gridPoints", " ", "=", " ", 
+   RowBox[{"Range", "[", 
+    RowBox[{"0", ",", " ", "1", ",", " ", 
+     RowBox[{"1", "/", "10"}]}], "]"}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"remainingGridPoints", " ", "=", " ", 
+    RowBox[{"Complement", "[", 
+     RowBox[{"gridPoints", ",", " ", "spotPoints"}], "]"}]}], ";"}], 
+  "\n"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"ClearAll", "[", 
+    RowBox[{
+    "extractOptimizationValue", ",", " ", "runOptimization", ",", " ", 
+     "formatRuntime", ",", " ", "resultRows"}], "]"}], ";"}], "\n"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{
+    RowBox[{"extractOptimizationValue", "[", "result_", "]"}], " ", ":=", " ", 
+    RowBox[{"Which", "[", "\n", "   ", 
+     RowBox[{
+      RowBox[{"result", " ", "===", " ", "\"\<TIMEOUT\>\""}], ",", " ", 
+      "\"\<TIMEOUT\>\"", ",", "\n", "   ", 
+      RowBox[{"result", " ", "===", " ", "$Failed"}], ",", " ", 
+      "\"\<FAILED\>\"", ",", "\n", "   ", 
+      RowBox[{
+       RowBox[{"ListQ", "[", "result", "]"}], " ", "&&", " ", 
+       RowBox[{
+        RowBox[{"Length", "[", "result", "]"}], " ", ">=", " ", "1"}]}], ",", 
+      " ", 
+      RowBox[{"Quiet", "@", 
+       RowBox[{"Check", "[", 
+        RowBox[{
+         RowBox[{"N", "[", 
+          RowBox[{
+           RowBox[{"result", "[", 
+            RowBox[{"[", "1", "]"}], "]"}], ",", " ", "15"}], "]"}], ",", " ", 
+         RowBox[{"ToString", "[", 
+          RowBox[{
+           RowBox[{"result", "[", 
+            RowBox[{"[", "1", "]"}], "]"}], ",", " ", "InputForm"}], "]"}]}], 
+        "]"}]}], ",", "\n", "   ", "True", ",", " ", 
+      RowBox[{"ToString", "[", 
+       RowBox[{"result", ",", " ", "InputForm"}], "]"}]}], "\n", "]"}]}], 
+   ";"}], "\n"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{
+    RowBox[{"formatRuntime", "[", "x_", "]"}], " ", ":=", " ", 
+    RowBox[{"If", "[", 
+     RowBox[{
+      RowBox[{"NumericQ", "[", "x", "]"}], ",", " ", 
+      RowBox[{"NumberForm", "[", 
+       RowBox[{"x", ",", " ", 
+        RowBox[{"{", 
+         RowBox[{"Infinity", ",", " ", "6"}], "}"}]}], "]"}], ",", " ", "x"}],
+      "]"}]}], ";"}], "\n"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{
+    RowBox[{"runOptimization", "[", 
+     RowBox[{"p_", ",", " ", "method_"}], "]"}], " ", ":=", " ", 
+    RowBox[{"Module", "[", 
+     RowBox[{
+      RowBox[{"{", 
+       RowBox[{
+       "timing", ",", " ", "result", ",", " ", "value", ",", " ", "status", 
+        ",", " ", "expr"}], "}"}], ",", "\n", "   ", 
+      RowBox[{
+       RowBox[{"Print", "[", 
+        RowBox[{
+        "\"\<Running \>\"", " ", "<>", " ", "method", " ", "<>", " ", 
+         "\"\< at p = \>\"", " ", "<>", " ", 
+         RowBox[{"ToString", "[", 
+          RowBox[{"N", "[", "p", "]"}], "]"}], " ", "<>", " ", 
+         "\"\< ...\>\""}], "]"}], ";", "\n", "   ", 
+       RowBox[{"expr", " ", ":=", " ", 
+        RowBox[{"Switch", "[", "\n", "      ", 
+         RowBox[{"method", ",", "\n", "      ", "\"\<Maximize\>\"", ",", " ", 
+          RowBox[{"ComputeNAQIByMaximize", "[", 
+           RowBox[{
+            RowBox[{"RhoAB", "[", "p", "]"}], ",", " ", "\"\<l1\>\"", ",", 
+            " ", "\"\<A\>\""}], "]"}], ",", "\n", "      ", 
+          "\"\<NMaximize\>\"", ",", " ", 
+          RowBox[{"ComputeNAQIByNMaximize", "[", 
+           RowBox[{
+            RowBox[{"RhoAB", "[", "p", "]"}], ",", " ", "\"\<l1\>\"", ",", 
+            " ", "\"\<A\>\""}], "]"}]}], "\n", "   ", "]"}]}], ";", "\n", 
+       "   ", 
+       RowBox[{"timing", " ", "=", " ", 
+        RowBox[{"AbsoluteTiming", "[", "\n", "      ", 
+         RowBox[{"result", " ", "=", " ", 
+          RowBox[{"TimeConstrained", "[", 
+           RowBox[{
+           "expr", ",", " ", "timeLimit", ",", " ", "\"\<TIMEOUT\>\""}], 
+           "]"}]}], "\n", "   ", "]"}]}], ";", "\n", "   ", 
+       RowBox[{"value", " ", "=", " ", 
+        RowBox[{"extractOptimizationValue", "[", "result", "]"}]}], ";", "\n",
+        "   ", 
+       RowBox[{"status", " ", "=", " ", 
+        RowBox[{"Which", "[", "\n", "      ", 
+         RowBox[{
+          RowBox[{"result", " ", "===", " ", "\"\<TIMEOUT\>\""}], ",", " ", 
+          "\"\<TIMEOUT\>\"", ",", "\n", "      ", 
+          RowBox[{"result", " ", "===", " ", "$Failed"}], ",", " ", 
+          "\"\<FAILED\>\"", ",", "\n", "      ", "True", ",", " ", 
+          "\"\<completed\>\""}], "\n", "   ", "]"}]}], ";", "\n", "   ", 
+       RowBox[{"<|", 
+        RowBox[{
+         RowBox[{"\"\<p\>\"", " ", "->", " ", "p"}], ",", " ", 
+         RowBox[{"\"\<time\>\"", " ", "->", " ", 
+          RowBox[{"timing", "[", 
+           RowBox[{"[", "1", "]"}], "]"}]}], ",", " ", 
+         RowBox[{"\"\<result\>\"", " ", "->", " ", "value"}], ",", " ", 
+         RowBox[{"\"\<status\>\"", " ", "->", " ", "status"}]}], "|>"}]}]}], 
+     "\n", "]"}]}], ";"}], "\n"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"spotRows", " ", "=", " ", 
+    RowBox[{"Table", "[", "\n", "   ", 
+     RowBox[{
+      RowBox[{"Module", "[", 
+       RowBox[{
+        RowBox[{"{", 
+         RowBox[{"mx", ",", " ", "nm"}], "}"}], ",", "\n", "      ", 
+        RowBox[{
+         RowBox[{"mx", " ", "=", " ", 
+          RowBox[{"runOptimization", "[", 
+           RowBox[{"p", ",", " ", "\"\<Maximize\>\""}], "]"}]}], ";", "\n", 
+         "      ", 
+         RowBox[{"nm", " ", "=", " ", 
+          RowBox[{"runOptimization", "[", 
+           RowBox[{"p", ",", " ", "\"\<NMaximize\>\""}], "]"}]}], ";", "\n", 
+         "      ", 
+         RowBox[{"<|", 
+          RowBox[{
+           RowBox[{"\"\<p\>\"", " ", "->", " ", "p"}], ",", " ", 
+           RowBox[{"\"\<Maximize\>\"", " ", "->", " ", "mx"}], ",", " ", 
+           RowBox[{"\"\<NMaximize\>\"", " ", "->", " ", "nm"}]}], "|>"}]}]}], 
+       "\n", "   ", "]"}], ",", "\n", "   ", 
+      RowBox[{"{", 
+       RowBox[{"p", ",", " ", "spotPoints"}], "}"}]}], "\n", "]"}]}], ";"}], 
+  "\n"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"remainingRows", " ", "=", " ", 
+    RowBox[{"Table", "[", "\n", "   ", 
+     RowBox[{
+      RowBox[{"Module", "[", 
+       RowBox[{
+        RowBox[{"{", "nm", "}"}], ",", "\n", "      ", 
+        RowBox[{
+         RowBox[{"nm", " ", "=", " ", 
+          RowBox[{"runOptimization", "[", 
+           RowBox[{"p", ",", " ", "\"\<NMaximize\>\""}], "]"}]}], ";", "\n", 
+         "      ", 
+         RowBox[{"<|", 
+          RowBox[{
+           RowBox[{"\"\<p\>\"", " ", "->", " ", "p"}], ",", " ", 
+           RowBox[{"\"\<Maximize\>\"", " ", "->", " ", "notTested"}], ",", 
+           " ", 
+           RowBox[{"\"\<NMaximize\>\"", " ", "->", " ", "nm"}]}], "|>"}]}]}], 
+       "\n", "   ", "]"}], ",", "\n", "   ", 
+      RowBox[{"{", 
+       RowBox[{"p", ",", " ", "remainingGridPoints"}], "}"}]}], "\n", "]"}]}],
+    ";"}], "\n"}], "\n", 
+ RowBox[{
+  RowBox[{"resultRows", " ", "=", " ", 
+   RowBox[{"Association", "[", 
+    RowBox[{"Table", "[", 
+     RowBox[{
+      RowBox[{
+       RowBox[{"ToString", "[", 
+        RowBox[{
+         RowBox[{"row", "[", "\"\<p\>\"", "]"}], ",", " ", "InputForm"}], 
+        "]"}], " ", "->", " ", "row"}], ",", " ", 
+      RowBox[{"{", 
+       RowBox[{"row", ",", " ", 
+        RowBox[{"Join", "[", 
+         RowBox[{"spotRows", ",", " ", "remainingRows"}], "]"}]}], "}"}]}], 
+     "]"}], "]"}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"orderedRows", " ", "=", " ", 
+    RowBox[{"Table", "[", 
+     RowBox[{
+      RowBox[{"resultRows", "[", 
+       RowBox[{"ToString", "[", 
+        RowBox[{"p", ",", " ", "InputForm"}], "]"}], "]"}], ",", " ", 
+      RowBox[{"{", 
+       RowBox[{"p", ",", " ", "gridPoints"}], "}"}]}], "]"}]}], ";"}], 
+  "\n"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"csvRows", " ", "=", " ", 
+    RowBox[{"Prepend", "[", "\n", "   ", 
+     RowBox[{
+      RowBox[{"Table", "[", "\n", "      ", 
+       RowBox[{
+        RowBox[{"{", "\n", "         ", 
+         RowBox[{
+          RowBox[{"N", "[", 
+           RowBox[{"row", "[", "\"\<p\>\"", "]"}], "]"}], ",", "\n", 
+          "         ", 
+          RowBox[{"If", "[", 
+           RowBox[{
+            RowBox[{"AssociationQ", "[", 
+             RowBox[{"row", "[", "\"\<Maximize\>\"", "]"}], "]"}], ",", " ", 
+            RowBox[{
+             RowBox[{"row", "[", "\"\<Maximize\>\"", "]"}], "[", 
+             "\"\<time\>\"", "]"}], ",", " ", "notTested"}], "]"}], ",", "\n",
+           "         ", 
+          RowBox[{
+           RowBox[{"row", "[", "\"\<NMaximize\>\"", "]"}], "[", 
+           "\"\<time\>\"", "]"}], ",", "\n", "         ", 
+          RowBox[{"If", "[", 
+           RowBox[{
+            RowBox[{"AssociationQ", "[", 
+             RowBox[{"row", "[", "\"\<Maximize\>\"", "]"}], "]"}], ",", " ", 
+            RowBox[{
+             RowBox[{"row", "[", "\"\<Maximize\>\"", "]"}], "[", 
+             "\"\<result\>\"", "]"}], ",", " ", "notTested"}], "]"}], ",", 
+          "\n", "         ", 
+          RowBox[{
+           RowBox[{"row", "[", "\"\<NMaximize\>\"", "]"}], "[", 
+           "\"\<result\>\"", "]"}], ",", "\n", "         ", 
+          RowBox[{"If", "[", 
+           RowBox[{
+            RowBox[{"AssociationQ", "[", 
+             RowBox[{"row", "[", "\"\<Maximize\>\"", "]"}], "]"}], ",", " ", 
+            RowBox[{
+             RowBox[{"row", "[", "\"\<Maximize\>\"", "]"}], "[", 
+             "\"\<status\>\"", "]"}], ",", " ", "notTested"}], "]"}], ",", 
+          "\n", "         ", 
+          RowBox[{
+           RowBox[{"row", "[", "\"\<NMaximize\>\"", "]"}], "[", 
+           "\"\<status\>\"", "]"}]}], "\n", "      ", "}"}], ",", "\n", 
+        "      ", 
+        RowBox[{"{", 
+         RowBox[{"row", ",", " ", "orderedRows"}], "}"}]}], "\n", "   ", 
+       "]"}], ",", "\n", "   ", 
+      RowBox[{"{", 
+       RowBox[{
+       "\"\<p\>\"", ",", " ", "\"\<Maximize_seconds\>\"", ",", " ", 
+        "\"\<NMaximize_seconds\>\"", ",", " ", "\"\<Maximize_result\>\"", ",",
+         " ", "\"\<NMaximize_result\>\"", ",", " ", "\"\<Maximize_status\>\"",
+         ",", " ", "\"\<NMaximize_status\>\""}], "}"}]}], "\n", "]"}]}], 
+   ";"}], "\n"}], "\n", 
+ RowBox[{
+  RowBox[{"csvFile", " ", "=", " ", 
+   RowBox[{"FileNameJoin", "[", 
+    RowBox[{"{", 
+     RowBox[{
+     "baseDir", ",", " ", "\"\<NAQI_Maximize_NMaximize_benchmark.csv\>\""}], 
+     "}"}], "]"}]}], ";"}], "\n", 
+ RowBox[{
+  RowBox[{
+   RowBox[{"Export", "[", 
+    RowBox[{"csvFile", ",", " ", "csvRows", ",", " ", "\"\<CSV\>\"", ",", " ", 
+     RowBox[{"CharacterEncoding", " ", "->", " ", "\"\<UTF8\>\""}]}], "]"}], 
+   ";"}], "\n"}], "\n", 
+ RowBox[{"Column", "[", 
+  RowBox[{"{", "\n", "   ", 
+   RowBox[{
+    RowBox[{"Style", "[", 
+     RowBox[{
+      RowBox[{"\"\<CSV exported to: \>\"", " ", "<>", " ", "csvFile"}], ",", 
+      " ", "Bold"}], "]"}], ",", "\n", "   ", 
+    RowBox[{"Grid", "[", 
+     RowBox[{
+      RowBox[{"csvRows", " ", "/.", " ", 
+       RowBox[{"x_Real", " ", ":>", " ", 
+        RowBox[{"NumberForm", "[", 
+         RowBox[{"x", ",", " ", 
+          RowBox[{"{", 
+           RowBox[{"Infinity", ",", " ", "8"}], "}"}]}], "]"}]}]}], ",", " ", 
+      RowBox[{"Frame", " ", "->", " ", "All"}], ",", " ", 
+      RowBox[{"Alignment", " ", "->", " ", "Left"}]}], "]"}]}], "\n", "}"}], 
+  "]"}]}], "Input",
+ CellChangeTimes->{{3.9967149754810643`*^9, 3.996714976768302*^9}},
+ CellLabel->"In[26]:=",ExpressionUUID->"1611d278-4c4b-46f9-ab19-e792498b8b11"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData["\<\"Running Maximize at p = 0. ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.996715017466169*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"79f73fe2-aa7b-47f8-8a53-\
+8e4e36631eae"],
+
+Cell[BoxData["\<\"Running NMaximize at p = 0. ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.9967151381642056`*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"1ab9d8cb-7e5d-4605-a98a-\
+5dce4c07bb7d"],
+
+Cell[BoxData["\<\"Running Maximize at p = 0.5 ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.9967151692669*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"b904a226-7bed-4a4f-b581-\
+90f91f780a0a"],
+
+Cell[BoxData["\<\"Running NMaximize at p = 0.5 ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.9967152892787013`*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"5548a6e5-8b2d-4b4a-a0f6-\
+96ebc4b17768"],
+
+Cell[BoxData["\<\"Running Maximize at p = 1. ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.9967153187780333`*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"f67e0cdb-d6fa-4fcc-aad8-\
+396a4322eb4e"],
+
+Cell[BoxData["\<\"Running NMaximize at p = 1. ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.996715438784501*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"c79f80cc-2386-4365-a6cc-\
+f3254e6037a7"],
+
+Cell[BoxData["\<\"Running NMaximize at p = 0.1 ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.9967154676508017`*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"8e0fc4c6-64a2-4d74-a682-\
+c166c00de361"],
+
+Cell[BoxData["\<\"Running NMaximize at p = 0.2 ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.9967155002958384`*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"53eb2367-53e8-4ec5-98a8-\
+a0b834d4940f"],
+
+Cell[BoxData["\<\"Running NMaximize at p = 0.3 ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.996715534481313*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"43791acb-c24a-4ebe-80ab-\
+5ba30298ccea"],
+
+Cell[BoxData["\<\"Running NMaximize at p = 0.4 ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.996715564110115*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"09637dfb-3e80-4e83-aa0e-\
+9754d7f63eef"],
+
+Cell[BoxData["\<\"Running NMaximize at p = 0.6 ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.9967155928522944`*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"e56c90be-b4cc-4e42-bf13-\
+47d269f1eba4"],
+
+Cell[BoxData["\<\"Running NMaximize at p = 0.7 ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.996715625284015*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"940ea85a-8bcb-40f6-a7d7-\
+f877fe688b16"],
+
+Cell[BoxData["\<\"Running NMaximize at p = 0.8 ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.996715654580082*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"6f61cbe7-185f-460d-a1a2-\
+1b436eabe399"],
+
+Cell[BoxData["\<\"Running NMaximize at p = 0.9 ...\"\>"], "Print",
+ CellChangeTimes->{3.9956970479333487`*^9, 3.9967156849647417`*^9},
+ CellLabel->
+  "\:6b63\:5728\:8ba1\:7b97In[26]:=",ExpressionUUID->"79b68c2c-d9c1-4615-9e94-\
+4cb704498005"]
+}, Open  ]],
+
+Cell[BoxData[
+ TagBox[GridBox[{
+    {
+     StyleBox["\<\"CSV exported to: \
+D:\\\\1.MATLAB2022b\\\\bin\\\\amfile\\\\Quantum\\\\NAQI\\\\Loading \
+file2_compare\\\\NAQI_Maximize_NMaximize_benchmark.csv\"\>",
+      StripOnInput->False,
+      FontWeight->Bold]},
+    {
+     TagBox[GridBox[{
+        {"\<\"p\"\>", "\<\"Maximize_seconds\"\>", \
+"\<\"NMaximize_seconds\"\>", "\<\"Maximize_result\"\>", "\<\"NMaximize_result\
+\"\>", "\<\"Maximize_status\"\>", "\<\"NMaximize_status\"\>"},
+        {
+         TagBox[
+          InterpretationBox["\<\"0.00000000\"\>",
+           0.,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], 
+         TagBox[
+          InterpretationBox["\<\"120.69801970\"\>",
+           120.6980197,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], 
+         TagBox[
+          InterpretationBox["\<\"31.10883480\"\>",
+           31.1088348,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"TIMEOUT\"\>", 
+         TagBox[
+          InterpretationBox["\<\"3.00000000\"\>",
+           3.,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 
+            8}]& ], "\<\"TIMEOUT\"\>", "\<\"completed\"\>"},
+        {
+         TagBox[
+          InterpretationBox["\<\"0.10000000\"\>",
+           0.1,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"32.64650490\"\>",
+           32.6465049,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"2.80000000\"\>",
+           2.7999999999999985`,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 
+            8}]& ], "\<\"Not tested\"\>", "\<\"completed\"\>"},
+        {
+         TagBox[
+          InterpretationBox["\<\"0.20000000\"\>",
+           0.2,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"34.18238510\"\>",
+           34.1823851,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"2.60000000\"\>",
+           2.5999999999999974`,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 
+            8}]& ], "\<\"Not tested\"\>", "\<\"completed\"\>"},
+        {
+         TagBox[
+          InterpretationBox["\<\"0.30000000\"\>",
+           0.3,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"29.63139720\"\>",
+           29.6313972,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"2.40000000\"\>",
+           2.3999999999999986`,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 
+            8}]& ], "\<\"Not tested\"\>", "\<\"completed\"\>"},
+        {
+         TagBox[
+          InterpretationBox["\<\"0.40000000\"\>",
+           0.4,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"28.74031770\"\>",
+           28.7403177,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"2.28035085\"\>",
+           2.280350850198273,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 
+            8}]& ], "\<\"Not tested\"\>", "\<\"completed\"\>"},
+        {
+         TagBox[
+          InterpretationBox["\<\"0.50000000\"\>",
+           0.5,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], 
+         TagBox[
+          InterpretationBox["\<\"120.01096830\"\>",
+           120.0109683,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], 
+         TagBox[
+          InterpretationBox["\<\"29.49826620\"\>",
+           29.4982662,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"TIMEOUT\"\>", 
+         TagBox[
+          InterpretationBox["\<\"2.23606798\"\>",
+           2.2360679774997863`,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 
+            8}]& ], "\<\"TIMEOUT\"\>", "\<\"completed\"\>"},
+        {
+         TagBox[
+          InterpretationBox["\<\"0.60000000\"\>",
+           0.6,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"32.43213770\"\>",
+           32.4321377,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"2.27303028\"\>",
+           2.273030282816854,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 
+            8}]& ], "\<\"Not tested\"\>", "\<\"completed\"\>"},
+        {
+         TagBox[
+          InterpretationBox["\<\"0.70000000\"\>",
+           0.7,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"29.29574730\"\>",
+           29.2957473,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"2.40000000\"\>",
+           2.3999999999999972`,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 
+            8}]& ], "\<\"Not tested\"\>", "\<\"completed\"\>"},
+        {
+         TagBox[
+          InterpretationBox["\<\"0.80000000\"\>",
+           0.8,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"30.38234080\"\>",
+           30.3823408,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"2.60000000\"\>",
+           2.5999999999999996`,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 
+            8}]& ], "\<\"Not tested\"\>", "\<\"completed\"\>"},
+        {
+         TagBox[
+          InterpretationBox["\<\"0.90000000\"\>",
+           0.9,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"31.68180840\"\>",
+           31.6818084,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"Not tested\"\>", 
+         TagBox[
+          InterpretationBox["\<\"2.80000000\"\>",
+           2.799999999999997,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 
+            8}]& ], "\<\"Not tested\"\>", "\<\"completed\"\>"},
+        {
+         TagBox[
+          InterpretationBox["\<\"1.00000000\"\>",
+           1.,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], 
+         TagBox[
+          InterpretationBox["\<\"120.00681280\"\>",
+           120.0068128,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], 
+         TagBox[
+          InterpretationBox["\<\"28.86232310\"\>",
+           28.8623231,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 8}]& ], "\<\"TIMEOUT\"\>", 
+         TagBox[
+          InterpretationBox["\<\"3.00000000\"\>",
+           2.999999999999994,
+           AutoDelete->True],
+          NumberForm[#, {
+            DirectedInfinity[1], 
+            8}]& ], "\<\"TIMEOUT\"\>", "\<\"completed\"\>"}
+       },
+       AutoDelete->False,
+       GridBoxAlignment->{"Columns" -> {{Left}}},
+       GridBoxFrame->{"Columns" -> {{True}}, "Rows" -> {{True}}},
+       GridBoxItemSize->{"Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}],
+      "Grid"]}
+   },
+   DefaultBaseStyle->"Column",
+   GridBoxAlignment->{"Columns" -> {{Left}}},
+   GridBoxItemSize->{"Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}],
+  "Column"]], "Output",
+ CellChangeTimes->{3.995697686404781*^9, 3.9967157176568933`*^9},
+ CellLabel->"Out[45]=",ExpressionUUID->"c26a7c48-f072-48c5-84de-f973e7df71be"]
+}, Open  ]]
+}, Open  ]]
+}, Open  ]]
+},
+Saveable->True,
+WindowSize->{1520, 869},
+WindowMargins->{{-8, Automatic}, {Automatic, 0}},
+WindowTitle->"NAQI Integrated Benchmark",
+FrontEndVersion->"12.0 for Microsoft Windows (64-bit) (2019\:5e744\:67088\
+\:65e5)",
+StyleDefinitions->"Default.nb"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{}
+*)
+(*CellTagsIndex
+CellTagsIndex->{}
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[CellGroupData[{
+Cell[619, 23, 101, 0, 96, "Title",ExpressionUUID->"1124de65-faca-45df-b89d-f79bc1c40853"],
+Cell[723, 25, 346, 5, 56, "Text",ExpressionUUID->"bad0a50c-7244-4aba-af39-48b701de80fb"],
+Cell[1072, 32, 31982, 791, 4877, "Input",ExpressionUUID->"08b6da54-2421-4427-ba7e-f7900dc29a8a",
+ InitializationCell->True],
+Cell[CellGroupData[{
+Cell[33079, 827, 113, 0, 67, "Section",ExpressionUUID->"a8366c4b-e71c-4465-988d-967477a58db0"],
+Cell[33195, 829, 235, 3, 34, "Text",ExpressionUUID->"3a69b66e-522a-437a-843d-2a06c2f89fd8"],
+Cell[CellGroupData[{
+Cell[33455, 836, 12161, 309, 2235, "Input",ExpressionUUID->"1611d278-4c4b-46f9-ab19-e792498b8b11"],
+Cell[CellGroupData[{
+Cell[45641, 1149, 238, 4, 22, "Print",ExpressionUUID->"79f73fe2-aa7b-47f8-8a53-8e4e36631eae"],
+Cell[45882, 1155, 241, 4, 22, "Print",ExpressionUUID->"1ab9d8cb-7e5d-4605-a98a-5dce4c07bb7d"],
+Cell[46126, 1161, 237, 4, 22, "Print",ExpressionUUID->"b904a226-7bed-4a4f-b581-90f91f780a0a"],
+Cell[46366, 1167, 242, 4, 22, "Print",ExpressionUUID->"5548a6e5-8b2d-4b4a-a0f6-96ebc4b17768"],
+Cell[46611, 1173, 240, 4, 22, "Print",ExpressionUUID->"f67e0cdb-d6fa-4fcc-aad8-396a4322eb4e"],
+Cell[46854, 1179, 239, 4, 22, "Print",ExpressionUUID->"c79f80cc-2386-4365-a6cc-f3254e6037a7"],
+Cell[47096, 1185, 242, 4, 22, "Print",ExpressionUUID->"8e0fc4c6-64a2-4d74-a682-c166c00de361"],
+Cell[47341, 1191, 242, 4, 22, "Print",ExpressionUUID->"53eb2367-53e8-4ec5-98a8-a0b834d4940f"],
+Cell[47586, 1197, 240, 4, 22, "Print",ExpressionUUID->"43791acb-c24a-4ebe-80ab-5ba30298ccea"],
+Cell[47829, 1203, 240, 4, 22, "Print",ExpressionUUID->"09637dfb-3e80-4e83-aa0e-9754d7f63eef"],
+Cell[48072, 1209, 242, 4, 22, "Print",ExpressionUUID->"e56c90be-b4cc-4e42-bf13-47d269f1eba4"],
+Cell[48317, 1215, 240, 4, 22, "Print",ExpressionUUID->"940ea85a-8bcb-40f6-a7d7-f877fe688b16"],
+Cell[48560, 1221, 240, 4, 22, "Print",ExpressionUUID->"6f61cbe7-185f-460d-a1a2-1b436eabe399"],
+Cell[48803, 1227, 242, 4, 22, "Print",ExpressionUUID->"79b68c2c-d9c1-4615-9e94-4cb704498005"]
+}, Open  ]],
+Cell[49060, 1234, 8963, 263, 256, "Output",ExpressionUUID->"c26a7c48-f072-48c5-84de-f973e7df71be"]
+}, Open  ]]
+}, Open  ]]
+}, Open  ]]
+}
+]
+*)
+
