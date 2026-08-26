@@ -15,7 +15,7 @@ The Matlab function [`compute_NAQI_compare.m`](compute_NAQI_compare.m) is employ
 
 The project [`benchmark_sqp_vs_gasqp.m`](benchmark_sqp_vs_gasqp.m) compare the hybrid GA-SQP algorithm against the standard SQP algorithm. Upon execution, it produces the result file "sqp_vs_gasqp_results.mat" and simultaneously logs the same data in CSV format as "sqp_vs_gasqp_results.csv". The recorded metrics include the optimal objective values and the corresponding runtime for each method.
 
-The Mathematica notebook [`NAQI_Maximize_integrated.nb`](NAQI_Maximize_integrated.nb) employs the built‑in \texttt{Maximize} and \texttt{NMaximize} solvers to obtain optimal values. It generates the output file "NAQI_Maximize_NMaximize_benchmark.csv", which also contains the optimal values and runtime measurements.
+The Mathematica notebook [`NAQI_Maximize_integrated.nb`](NAQI_Maximize_integrated.nb) employs the built‑in Maximize and NMaximize solvers to obtain optimal values. It generates the output file "NAQI_Maximize_NMaximize_benchmark.csv", which also contains the optimal values and runtime measurements.
 ## Dependencies
 - MATLAB (tested on R2022b)
 - Mathematica 12.0
